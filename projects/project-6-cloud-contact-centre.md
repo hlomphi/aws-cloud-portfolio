@@ -1,47 +1,60 @@
-# Intelligent Cloud Contact Centre
+# Cloud Contact Centre Architecture
 
-## Executive overview
+> **Status:** Proposed architecture from a pre-sales engagement. The opportunity closed before delivery; no infrastructure was deployed.
 
-This pre-sales engagement produced a proposed cloud contact centre architecture. The opportunity closed before infrastructure was deployed.
+## Business problem
 
-## Business challenge
+A sales-led contact centre needed to qualify incoming callers, prioritise valuable leads, reach the next available agent quickly and capture voicemail for calls nobody answered.
 
-The contact centre needed to qualify incoming leads, prioritise calls and reach an available agent, with voicemail for unanswered calls.
+## Objective
 
-## Solution architecture
+Design a cloud contact centre on AWS with automated screening, priority-based routing and transcribed voicemail, delivered in phases.
 
-The proposed design uses Amazon Connect and a Lex IVR. Application-level screening and lead qualification feed priority rules and sequential agent routing. The voicemail path includes recording and transcription.
+## Proposed architecture
 
-## Technical implementation
+![Cloud Contact Centre Architecture](../diagrams/project-6-architecture.svg)
 
-The design uses Lambda for routing and screening logic, DynamoDB for supporting records, and S3 and Amazon Transcribe for voicemail. CRM integration was proposed.
+*Diagram source: [`diagrams/src/project_6.py`](../diagrams/src/project_6.py)*
 
-## Personal responsibilities
+1. Calls arrive at **Amazon Connect**.
+2. An **Amazon Lex** IVR captures the caller's intent and details.
+3. **AWS Lambda** screens and qualifies the lead using records in **Amazon DynamoDB**.
+4. Priority rules order the queue and offer the call to agents in sequence.
+5. Unanswered calls go to voicemail; recordings are stored in **Amazon S3** and transcribed with **Amazon Transcribe**.
+6. CRM integration was proposed.
 
-I carried out technical discovery and produced the architecture, AWS cost model and phased delivery plan.
+## Design decisions
+
+- **Managed contact centre service** rather than self-hosted telephony, so capacity follows call volume with no hardware.
+- **Screening in Lambda** keeps business rules in code that can be tested and changed without editing contact flows.
+- **DynamoDB** for low-latency lookups during a live call.
+- **Phased delivery** to limit delivery risk; the plan sequenced the work into stages.
 
 ## Security and governance
 
-Regional service availability, telephony support and number porting require validation before delivery. Voicemail handling also requires review of access and retention.
+Voicemail recordings and transcripts contain personal information, so access and retention controls on S3 were part of the design. Regional service availability, telephony support and number porting needed validation before delivery.
+
+## Reliability and scalability
+
+All components are managed, regional services that scale with call volume.
 
 ## Cost optimisation
 
-The cost model informed phased delivery planning. Pricing would need fresh validation before procurement.
+An AWS cost model supported the phased delivery plan. Pricing would need to be revalidated before any procurement.
 
-## Project outcomes
+## My role
 
-The engagement produced a proposal and delivery plan. No infrastructure was deployed.
+I carried out technical discovery and produced the architecture, the AWS cost model and the phased delivery plan.
 
-## Architecture diagram
+## Implementation status
 
-![Intelligent Cloud Contact Centre architecture](../diagrams/project-6-architecture.svg)
-
-[Editable Graphviz source](../diagrams/project-6-architecture.dot)
-
-## Technologies used
-
-Amazon Connect, Amazon Lex, AWS Lambda, Amazon DynamoDB, Amazon S3 and Amazon Transcribe in the proposed design.
+| Component | Status |
+| --- | --- |
+| Architecture, cost model and delivery plan | Produced |
+| Infrastructure | Not deployed |
 
 ## Lessons learned
 
-Validate telephony prerequisites before finalising the routing design and schedule.
+Validate telephony prerequisites (Regional availability, number porting) before committing to a routing design and schedule.
+
+**AWS services (proposed):** Amazon Connect, Amazon Lex, AWS Lambda, Amazon DynamoDB, Amazon S3, Amazon Transcribe.

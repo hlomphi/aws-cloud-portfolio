@@ -1,47 +1,76 @@
 # Cloud E-commerce Infrastructure Modernisation
 
-## Executive overview
+> **Status:** Legacy platform operated and recovered · new staging environment deployed · new production environment built, with access restricted pending public launch.
 
-I owned the e-commerce infrastructure across legacy and modernisation phases. Staging was deployed and the new production infrastructure was built, with access restricted pending public launch.
+## Business problem
 
-## Business challenge
+An e-commerce business ran a PHP and MySQL application on a single Amazon Lightsail instance. The platform needed dependable hosting, a proven recovery path and a route to an architecture that could scale and be operated with stronger security controls.
 
-The existing PHP and MySQL platform needed reliable hosting and recovery, alongside a route to modern infrastructure.
+## Objective
 
-## Solution architecture
+Stabilise and protect the existing platform, then build a containerised replacement on AWS with separate staging and production environments defined as code.
 
-The legacy application and MySQL database ran on Amazon Lightsail. The modernised design routes traffic through a load balancer to ECS Fargate in a VPC. Containers come from ECR, and the application uses RDS for PostgreSQL.
-
-## Technical implementation
-
-I configured HTTPS, backups, DNS and application hosting on Lightsail and recovered the infrastructure after an instance failure. I provisioned the modern infrastructure with Terraform and completed a successful backup restoration test.
-
-## Personal responsibilities
-
-I owned infrastructure delivery, audited the legacy environment and assessed integration with an external inventory system. Application development was handled separately. The AI layer was outside the implementation scope.
-
-## Security and governance
-
-I implemented production monitoring, GuardDuty, Security Hub and AWS Config. Production access remained restricted at the point documented here.
-
-## Cost optimisation
-
-The audit identified cross-region inefficiencies. Architecture optimisation reduced projected monthly launch infrastructure costs.
-
-## Project outcomes
-
-The legacy infrastructure was recovered, staging was deployed, production infrastructure was built and a backup was successfully restored. Public launch remained pending.
-
-## Architecture diagram
+## Architecture
 
 ![Cloud E-commerce Infrastructure Modernisation architecture](../diagrams/project-1-architecture.svg)
 
-[Editable Graphviz source](../diagrams/project-1-architecture.dot)
+*Diagram source: [`diagrams/src/project_1.py`](../diagrams/src/project_1.py)*
 
-## Technologies used
+| Layer | Legacy | Modernised |
+| --- | --- | --- |
+| Compute | Amazon Lightsail instance (PHP) | Amazon ECS on AWS Fargate |
+| Data | MySQL on the instance | Amazon RDS for PostgreSQL |
+| Traffic | HTTPS to the instance | HTTPS through Elastic Load Balancing in an Amazon VPC |
+| Container images | — | Amazon ECR |
+| Provisioning | Managed manually | Terraform |
+| Security monitoring | — | Amazon GuardDuty, AWS Security Hub, AWS Config |
 
-Amazon Lightsail, PHP, MySQL, Terraform, Amazon ECS on Fargate, Amazon ECR, Amazon VPC, load balancing, Amazon RDS for PostgreSQL, GuardDuty, Security Hub and AWS Config.
+## Design decisions
+
+- **Containers on Fargate rather than larger instances.** Fargate removes host patching and capacity management for a small team and lets the stateless application tier scale horizontally behind the load balancer.
+- **Managed relational database.** Moving data to Amazon RDS separates state from compute, so application tasks can be replaced freely while the database gets managed backups and maintenance.
+- **Infrastructure as code.** Terraform defines the new environments, so staging and production are built from the same reviewed definitions.
+- **No big-bang cut-over.** The Lightsail platform stayed in service while the replacement was built and tested.
+
+## Security
+
+- HTTPS on both the legacy and the new platform.
+- Amazon GuardDuty, AWS Security Hub and AWS Config enabled for production threat detection, posture checks and configuration history.
+- Production access restricted while the platform awaits public launch.
+- In the target design, application containers are reached only through the load balancer.
+
+## Reliability and scalability
+
+- Lightsail snapshots provide backup and restore for the legacy platform; I used them to recover the infrastructure after an instance failure.
+- A backup restoration test on the new platform was completed successfully before launch.
+- The application tier scales independently of the database.
+
+## Cost optimisation
+
+An audit of the legacy environment identified cross-Region inefficiencies. The findings shaped the replacement design and reduced *projected* monthly launch infrastructure costs. Realised savings are not claimed because the platform had not launched publicly.
+
+## My role
+
+I owned infrastructure delivery across both phases: legacy audit, HTTPS, DNS, backups and recovery on Lightsail, Terraform provisioning of the new platform, security service enablement and restoration testing. I also assessed integration with an external inventory system. Application development was handled separately, and an AI feature layer was outside my implementation scope.
+
+## Implementation status
+
+| Component | Status |
+| --- | --- |
+| Legacy Lightsail platform | Operated; recovered after an instance failure |
+| Staging environment | Deployed |
+| Production environment | Built; access restricted pending public launch |
+| Backup restoration test | Completed successfully |
+| Public launch | Pending at the time documented |
+
+## Outcomes
+
+- Legacy infrastructure recovered after an instance failure.
+- Staging deployed and production infrastructure built with Terraform.
+- Backup restoration verified before launch.
 
 ## Lessons learned
 
-Run restoration checks before launch and use the legacy audit to identify avoidable costs in the replacement design.
+Prove restoration before launch, not after, and use the audit of the old platform to remove avoidable costs from the new design before they become recurring.
+
+**AWS services:** Amazon Lightsail, Amazon ECS, AWS Fargate, Amazon ECR, Amazon VPC, Elastic Load Balancing, Amazon RDS for PostgreSQL, Amazon GuardDuty, AWS Security Hub, AWS Config. **Other:** Terraform, PHP, MySQL.

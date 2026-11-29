@@ -1,49 +1,66 @@
-# Enterprise Cloud Migration & Disaster Recovery
+# Cloud Migration and Disaster Recovery
 
-## Executive overview
+> **Status:** Workload and data migration to AWS completed. The high-availability and disaster recovery architecture is a documented design; deployment of its individual components was not verified and is not claimed.
 
-The enterprise cloud migration successfully moved terabyte-scale data and multiple virtual machines to AWS. This case study documents the migration and associated recovery architecture.
+## Business problem
 
-## Business challenge
+A business ran several application workloads and a terabyte-scale data estate in an existing environment. It needed to move them to AWS and to understand how they would be kept available and recovered after a failure.
 
-The engagement required an assessment of existing workloads, dependencies and storage, with a plan for availability and recovery in AWS.
+## Objective
 
-## Solution architecture
+Migrate the virtual-machine workloads and data to AWS, and define a target architecture with clear recovery objectives.
 
-The design connects the existing environment to an AWS VPC. Workloads span availability zones in the high-availability design. Backup retention and a cross-region recovery path form part of the disaster recovery design.
+## Architecture
 
-## Technical implementation
+![Cloud Migration and Disaster Recovery architecture](../diagrams/project-3-architecture.svg)
 
-Technical work covered discovery, workload assessment, migration sequencing, networking, security, storage and backup and recovery planning. Deployment evidence for individual design components is incomplete.
+*Diagram source: [`diagrams/src/project_3.py`](../diagrams/src/project_3.py). The diagram is a logical target design, not an as-built inventory.*
 
-## Personal responsibilities
+- **Connectivity:** AWS Site-to-Site VPN between the existing environment and an Amazon VPC.
+- **Compute:** Amazon EC2 workloads in private subnets across two Availability Zones.
+- **Database:** Amazon RDS Multi-AZ with a synchronous standby.
+- **Backup:** AWS Backup plans and vault in the primary Region.
+- **Recovery:** cross-Region copies of backups (planned).
 
-I led the migration engagement, including discovery, cloud architecture, migration planning and delivery.
+## Design decisions
 
-## Security and governance
+- **Rehost first.** Moving virtual machines largely as they were lowered migration risk; optimisation could follow once workloads were stable in AWS.
+- **Private subnets for workloads.** Application servers sit in private subnets, with access controlled at the network boundary.
+- **Multi-AZ for availability, cross-Region copies for disaster recovery.** Multi-AZ protects against a facility failure; Region-level events need separate backup copies elsewhere.
+- **Recovery objectives first.** Recovery time and recovery point objectives guided the backup schedule and recovery design rather than the other way round.
 
-The design called for controlled connectivity, access controls and network boundaries around workloads and storage.
+## Security
+
+Controlled connectivity over an encrypted VPN, workloads in private subnets, and access controls and network boundaries around compute and storage.
+
+## Reliability and scalability
+
+The design spreads compute and database across two Availability Zones and keeps backups in a separate Region. Recovery objectives were set during planning; recovery and failover were not measured, so no results are claimed.
 
 ## Cost optimisation
 
-The design considered sizing workloads to demand and using storage lifecycle policies to manage retention costs.
+The design considered sizing workloads to demand and using storage lifecycle and backup retention policies to control long-term storage cost.
 
-## Project outcomes
+## My role
 
-The migration was successfully implemented, alongside a documented high-availability and disaster recovery design. Recovery time and recovery point objectives guided planning. Measured recovery results and cross-region failover tests are unverified.
+I led the engagement: discovery, workload and dependency assessment, cloud architecture, migration planning and sequencing, and delivery of the migration.
 
-## Architecture diagram
+## Implementation status
 
-The diagram is a logical design, not an as-built inventory. The confirmed outcome is migration of multiple VMs and terabyte-scale data; multi-AZ workload placement, RDS, VPN, AWS Backup configuration and cross-region copies must not be inferred to have been deployed or tested.
+| Component | Status |
+| --- | --- |
+| Migration of multiple virtual machines and terabyte-scale data | Completed |
+| VPC, Multi-AZ placement, Amazon RDS Multi-AZ, Site-to-Site VPN | Documented design; deployment not individually verified |
+| AWS Backup configuration | Documented design; not verified |
+| Cross-Region recovery copies | Planned |
+| Failover and recovery testing | Not performed or not recorded |
 
-![Enterprise Cloud Migration & Disaster Recovery architecture](../diagrams/project-3-architecture.svg)
+## Outcomes
 
-[Editable Graphviz source](../diagrams/project-3-architecture.dot)
-
-## Technologies used
-
-Amazon VPC, Amazon EC2, Amazon RDS, AWS Site-to-Site VPN and AWS Backup in the documented design.
+Workloads and terabyte-scale data were migrated to AWS successfully, and a high-availability and disaster recovery design was documented with recovery objectives.
 
 ## Lessons learned
 
-Record recovery objectives separately from test results and verify component-level deployment before reporting migration outcomes.
+Record recovery objectives separately from test results, and verify what was deployed component by component before reporting it.
+
+**AWS services (design):** Amazon VPC, Amazon EC2, Amazon RDS, AWS Site-to-Site VPN, AWS Backup.

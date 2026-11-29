@@ -1,49 +1,66 @@
 # Generative AI SaaS Infrastructure
 
-## Executive overview
+> **Status:** Staging and production environments established. PostgreSQL database and AI agent migrations completed. Realised cost savings are not claimed.
 
-I led infrastructure engineering for an AI-powered SaaS platform. Hosting evolved from EC2 through managed application hosting to an AWS architecture.
+## Business problem
 
-## Business challenge
+An AI-powered SaaS platform had outgrown its original hosting. It needed repeatable staging and production infrastructure, a managed database, secure automated deployments and a way to compare AI model providers.
 
-The platform needed repeatable infrastructure for staging and production, a managed database and a way to evaluate AI providers.
+## Objective
 
-## Solution architecture
+Move the platform onto Terraform-managed AWS infrastructure with keyless CI/CD, managed data services and AI inference through Amazon Bedrock.
 
-Terraform manages AWS infrastructure. ECS Fargate runs application workloads with RDS for PostgreSQL and ElastiCache for Redis. SQS supports asynchronous work, with dead-letter queues for failed messages.
-
-## Technical implementation
-
-I migrated the externally hosted PostgreSQL database to Amazon RDS and moved an AI agent to Amazon Bedrock using a Claude Haiku model. GitHub Actions uses OIDC to assume a scoped AWS IAM role for CI/CD without storing long-lived AWS access keys in GitHub. Terraform and deployment tooling perform infrastructure and service updates using those temporary credentials; IAM itself is not a deployment engine. Cloudflare manages DNS.
-
-## Personal responsibilities
-
-I led infrastructure design, migration, monitoring and technical review. Application development was handled separately.
-
-## Security and governance
-
-I conducted AWS Well-Architected and infrastructure security reviews. External or global AI inference can involve cross-border processing.
-
-## Cost optimisation
-
-The work included prompt caching and an AI provider comparison. Realised cost savings are unverified.
-
-## Project outcomes
-
-Production and staging were established, and the database and AI agent migrations were completed.
-
-## Architecture diagram
-
-DNS arrows show name resolution, not an application request path. The application ingress component is intentionally unspecified and should not be interpreted as direct public exposure of ECS tasks. The diagram is a logical service-dependency view, not a deployable network or security-group configuration. GitHub Actions obtains short-lived AWS credentials through OIDC; Terraform and deployment tooling perform changes rather than IAM itself deploying ECS workloads.
+## Architecture
 
 ![Generative AI SaaS Infrastructure architecture](../diagrams/project-5-architecture.svg)
 
-[Editable Graphviz source](../diagrams/project-5-architecture.dot)
+*Diagram source: [`diagrams/src/project_5.py`](../diagrams/src/project_5.py). Logical service view; not a network or security-group configuration.*
 
-## Technologies used
+- **Runtime:** Amazon ECS on AWS Fargate for application and worker tasks.
+- **Data:** Amazon RDS for PostgreSQL and Amazon ElastiCache for Redis.
+- **Asynchronous work:** Amazon SQS with a dead-letter queue for messages that repeatedly fail.
+- **AI:** Amazon Bedrock with a Claude Haiku 4.5 model for the platform's AI agent.
+- **Delivery:** GitHub Actions and Terraform; container images in Amazon ECR.
+- **DNS:** Cloudflare. DNS resolves the application name; it is not part of the request path.
+- **Ingress:** the application entry point is intentionally not specified; ECS tasks are not shown as directly internet-exposed.
+- **Environments:** staging and production are separate deployments of the same pattern.
 
-Terraform, Amazon EC2, ECS Fargate, RDS for PostgreSQL, ElastiCache for Redis, SQS, Amazon Bedrock, Claude Haiku 4.5, GitHub Actions OIDC and Cloudflare DNS.
+## Design decisions
+
+- **GitHub Actions OIDC instead of stored keys.** Workflows exchange a short-lived OIDC token for temporary credentials by assuming a scoped IAM role, so no long-lived AWS access keys are stored in GitHub. Terraform and the deployment tooling make changes using those credentials.
+- **Dead-letter queue.** Poison messages are isolated after a set number of receives instead of blocking the queue.
+- **Managed inference.** Moving the agent to Bedrock keeps inference inside AWS and lets models be compared without new infrastructure.
+- **Terraform for both environments** so staging is a faithful rehearsal of production.
+
+## Security
+
+- Keyless CI/CD through IAM OIDC federation and a least-privilege deployment role.
+- AWS Well-Architected and infrastructure security reviews.
+- External or global AI inference can involve cross-border data processing, which has to be considered when choosing providers and inference profiles.
+
+## Reliability and scalability
+
+Fargate services scale tasks independently; SQS decouples request handling from background work; Redis provides an in-memory cache; managed PostgreSQL provides automated backups.
+
+## Cost optimisation
+
+Prompt caching and an AI provider comparison were used to manage inference costs. Realised savings were not measured and are not claimed.
+
+## My role
+
+I led infrastructure design, the database and AI agent migrations, monitoring and technical review. Application development was handled separately.
+
+## Implementation status
+
+| Component | Status |
+| --- | --- |
+| Staging and production environments | Established |
+| PostgreSQL migration to Amazon RDS | Completed |
+| AI agent moved to Amazon Bedrock | Completed |
+| Well-Architected and security reviews | Completed |
 
 ## Lessons learned
 
-Track the hosting, database and inference boundaries independently when planning a platform migration.
+Track hosting, database and inference boundaries separately when planning a migration; each moves on its own timeline.
+
+**AWS services:** Amazon ECS, AWS Fargate, Amazon ECR, Amazon RDS for PostgreSQL, Amazon ElastiCache for Redis, Amazon SQS, Amazon Bedrock, AWS IAM (OIDC). **Other:** Terraform, GitHub Actions, Cloudflare DNS.

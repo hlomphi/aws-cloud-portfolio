@@ -1,49 +1,54 @@
-# Cloud Backup & Recovery
+# Cloud Backup and Recovery
 
-## Executive overview
+> **Status:** Proof of concept. Backup and restoration of files were demonstrated. Two architectural approaches were evaluated; they are alternatives, not a combined production deployment. Enterprise rollout and recovery performance are not verified.
 
-The proof of concept successfully demonstrated file backup and restoration for laptops and workstations.
+## Business problem
 
-## Business challenge
+An organisation needed a dependable way to back up files from laptops and workstations to AWS and restore them when needed. Network restrictions affected the file-share path.
 
-Network restrictions affected file-share connectivity. The evaluation explored how users could securely upload files and retrieve them during recovery.
+## Objective
 
-## Solution architecture
+Evaluate practical backup and recovery approaches and prove that files can be backed up and restored.
 
-One option evaluated AWS Storage Gateway with VPN connectivity. A browser-based alternative used Cognito for authentication, API Gateway and Lambda for coordination, and S3 for storage.
+## Evaluated architectures
 
-## Technical implementation
+![Cloud Backup and Recovery architecture](../diagrams/project-7-architecture.svg)
 
-I investigated network restrictions on the file-share path and evaluated secure upload and recovery flows for the browser alternative. The case study documents the evaluated designs.
+*Diagram source: [`diagrams/src/project_7.py`](../diagrams/src/project_7.py)*
 
-## Personal responsibilities
+**Option A — VPN and AWS Storage Gateway.** Devices reach an AWS Storage Gateway file share over a VPN. It suits users who expect a mapped drive, but depends on VPN and network configuration; connectivity restrictions on this path were investigated.
 
-I assessed connectivity, storage, access controls and recovery considerations for both options.
+**Option B — browser-based backup and recovery.** Users sign in with Amazon Cognito and call Amazon API Gateway; AWS Lambda authorises each file operation and issues presigned URLs, so files move directly between the device and Amazon S3. A lifecycle policy manages retention of backup objects. Cognito authenticates users; it does not by itself authorise S3 access, and the bucket is not public.
 
-## Security and governance
+## Design considerations
 
-Both options required controlled access. The browser design used authenticated access to govern file operations, while the file-share option depended on the VPN and network configuration.
+- **Network dependence.** Option A relies on the VPN path working from every user location; Option B needs only HTTPS.
+- **User experience.** Option A behaves like a network drive; Option B needs a web interface.
+- **Access control.** Option B authorises each object operation individually instead of relying on network position.
+
+## Security
+
+Both options required controlled access: network controls and VPN for Option A, and authenticated, per-operation authorisation with short-lived presigned URLs for Option B.
 
 ## Cost optimisation
 
-Storage lifecycle and retention were part of the evaluation. Recovery needs inform storage class selection and retrieval costs.
+Storage lifecycle and retention rules were part of the evaluation; recovery needs determine which storage classes are acceptable, given retrieval times and costs.
 
-## Project outcomes
+## My role
 
-The proof of concept successfully demonstrated backup and file restoration, identified connectivity constraints and documented an alternative browser design. Enterprise rollout and measured recovery performance are unverified.
+I assessed connectivity, storage, access control and recovery for both options, investigated the network restrictions on the file-share path and evaluated secure upload and recovery flows for the browser-based alternative.
 
-## Architecture diagram
+## Implementation status
 
-The two paths represent evaluated alternatives, not a combined production architecture. The browser flow requires authorization for individual file operations; Cognito alone does not authorize S3 access. Direct S3 arrows describe the logical data path, not public bucket access. Enterprise rollout and measured recovery performance are unverified.
-
-![Cloud Backup & Recovery architecture](../diagrams/project-7-architecture.svg)
-
-[Editable Graphviz source](../diagrams/project-7-architecture.dot)
-
-## Technologies used
-
-AWS Storage Gateway, VPN connectivity, Amazon S3, Amazon Cognito, Amazon API Gateway and AWS Lambda in the evaluated options.
+| Component | Status |
+| --- | --- |
+| Proof of concept: file backup and restoration | Demonstrated |
+| Option A (VPN + Storage Gateway) | Evaluated; connectivity constraints identified |
+| Option B (browser-based) | Evaluated and documented |
+| Enterprise rollout | Not verified |
 
 ## Lessons learned
 
-Test connectivity and recovery from the user device before selecting the backup approach.
+Test connectivity and restoration from real user devices before choosing a backup approach.
+
+**AWS services (evaluated):** AWS Storage Gateway, Amazon S3, Amazon Cognito, Amazon API Gateway, AWS Lambda.
