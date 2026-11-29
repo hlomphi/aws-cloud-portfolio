@@ -1,119 +1,68 @@
-# Project 2: Cloud Media Archive Infrastructure
+# Serverless Media Archive Platform
 
-## Overview
+> **Status:** Implemented and used operationally by a media production team. Historical usage only; this does not describe current capacity.
 
-This project involved designing and implementing a serverless cloud-based archival system for a media production company that produces 6 shows per week with episodes ranging from 2-6 hours in 4K resolution.
+## Business problem
 
-## Business Problem
+A media production organisation generated very large video files that had to be uploaded reliably over ordinary internet connections, retained long term at low cost and managed by people with different permissions (uploaders and administrators).
 
-The client faced critical storage and workflow challenges:
-- **Massive file sizes:** Raw 4K footage generated ~300 GB per episode
-- **Limited storage capacity:** Raw files were routinely deleted due to lack of space
-- **No retention strategy:** Only final edited exports (13-17 GB) were kept
-- **Re-editing challenges:** Unable to re-edit past content when only exports were available
-- **Inefficient collaboration:** 3 editors working with external hard drives and SSDs
-- **No structured retrieval:** No centralized system for finding and accessing archived content
-- **Previous cloud failures:** Past attempts at cloud storage faced reliability issues
+## Objective
 
-## Solution Architecture
+Provide a secure web-based archive that accepts very large files without routing them through application servers, and moves ageing content to archival storage automatically.
 
-Designed and implemented a fully serverless, scalable media archive solution using AWS services:
+## Architecture
 
-### Core Components
-- **Amazon S3:** Multi-tier storage strategy (Hot, Warm, Cold, Deep Archive)
-- **AWS Lambda:** Automated processing, metadata extraction, and lifecycle management
-- **Amazon API Gateway:** RESTful API for upload/download operations
-- **Amazon Cognito:** User authentication and role-based access control
-- **Amazon DynamoDB:** Metadata storage and fast search capabilities
-- **Amazon CloudFront:** Global content delivery for fast access
-- **Route 53:** DNS management and routing
-- **Amazon SNS:** Notifications for upload completion and system events
-- **CloudWatch:** Monitoring, logging, and operational insights
+![Serverless Media Archive Platform architecture](../diagrams/project-2-architecture.svg)
 
-### Key Features
-- Direct internet-to-S3 ingestion for large files
-- Intelligent storage tiering based on access patterns
-- Metadata tagging for easy content retrieval
-- Flexible user permissions (upload, edit, view-only)
-- Cost optimization: pay for retrieval, not storage
-- No physical infrastructure required
+*Diagram source: [`diagrams/src/project_2.py`](../diagrams/src/project_2.py)*
 
-## My Responsibilities
+1. Users sign in with **Amazon Cognito**; group membership distinguishes uploaders from administrators.
+2. The browser calls **Amazon API Gateway** with its token; a Cognito authoriser validates it.
+3. **AWS Lambda** authorises the request and coordinates the multipart upload: it initiates the upload, issues short-lived presigned URLs for each part and completes the upload.
+4. The browser sends the parts **directly to Amazon S3**. Media bytes never pass through API Gateway or Lambda.
+5. **S3 Lifecycle** rules transition eligible objects to archival storage classes.
 
-- Architected the complete serverless solution
-- Designed multi-tier storage strategy for cost optimization
-- Implemented Lambda functions for automated processing
-- Configured API Gateway for secure file operations
-- Set up Cognito user pools and access control
-- Designed DynamoDB schema for metadata management
-- Implemented CloudFront distribution for content delivery
-- Configured lifecycle policies for automated tiering
-- Set up monitoring and alerting with CloudWatch and SNS
-- Created documentation and user guides
+## Design decisions
 
-## Technical Implementation
+- **Direct-to-S3 multipart transfer.** API Gateway and Lambda have request payload limits measured in megabytes, so proxying multi-gigabyte media through them is impractical. Presigned multipart uploads keep the control plane (authorisation, coordination) separate from the data plane (bytes to S3).
+- **Part-level recovery.** Parts upload in parallel and can be retried individually, so an interrupted transfer does not restart from zero.
+- **Native S3 Lifecycle instead of custom code.** Archival transitions are declarative bucket rules; no scheduler or event pipeline is needed for ordinary tiering.
+- **Serverless control plane.** Lambda and API Gateway are billed per request and need no server maintenance, which suits intermittent upload activity.
 
-### Storage Strategy
-- **Hot Tier (S3 Standard):** Recently uploaded content, frequent access
-- **Warm Tier (S3 Infrequent Access):** Content accessed monthly
-- **Cold Tier (S3 Glacier):** Long-term archive, rare access
-- **Deep Archive (S3 Glacier Deep Archive):** Compliance and backup
+## Security
 
-### Automation
-- Automated metadata extraction on upload
-- Lifecycle policies for automatic tiering
-- Event-driven processing with Lambda triggers
-- Automated notifications for key events
+- Authentication through Cognito; role groups scope which file operations each user can perform.
+- Presigned URLs are short-lived and scoped to a single object and part.
+- Lambda runs with a least-privilege IAM role; the bucket is not public.
+- Server-side encryption of stored media with AWS KMS keys.
+- Amazon CloudWatch logs and metrics for the API and Lambda functions.
 
-### Security Considerations
-- User authentication via Cognito
-- Role-based access control (RBAC)
-- Encrypted storage (S3 encryption at rest)
-- Encrypted transit (HTTPS/TLS)
-- API Gateway authorization
-- CloudWatch audit logging
-- Least privilege IAM policies
+## Reliability and scalability
 
-## Outcome / Results
+S3 and Lambda scale with demand without capacity planning. Upload reliability comes from multipart transfer with per-part retries rather than a single long-running request.
 
-- ✅ **Successfully ingested 5+ TB of media content** directly to cloud storage
-- ✅ **Eliminated local storage limitations** - infinite scalable storage
-- ✅ **Enabled raw file retention** - no more permanent deletions
-- ✅ **Cost-effective solution** - tiered storage minimized ongoing costs
-- ✅ **Fast retrieval** - CloudFront CDN for global access
-- ✅ **Structured metadata** - easy search and discovery of archived content
-- ✅ **Improved collaboration** - 3 editors with controlled access
-- ✅ **Operational visibility** - monitoring and alerts for system health
-- ✅ **No infrastructure management** - fully serverless solution
+## Cost optimisation
 
-## Architecture Diagram
+Storage is the dominant cost, so archival storage classes handle content that is rarely accessed. Tier selection has to account for minimum storage durations, request charges and retrieval fees as well as storage price.
 
-![Media Archive Architecture](../diagrams/project-2-architecture.png)
+## My role
 
-## Technical Challenges Overcome
+I owned the solution architecture (ingestion, access control and storage lifecycle) and contributed to implementation as part of the delivery team.
 
-1. **Large File Uploads:** Implemented multipart upload strategy for files over 100GB
-2. **Cost Optimization:** Designed intelligent tiering to minimize storage costs while maintaining accessibility
-3. **User Experience:** Created simple upload interface despite complex backend architecture
-4. **Reliability:** Built in retry logic and error handling for network interruptions
-5. **Metadata Management:** Automated extraction and indexing for fast retrieval
+## Implementation status
 
-## Lessons Learned
+| Component | Status |
+| --- | --- |
+| Web archive, authentication and upload coordination | Implemented and used operationally |
+| Direct multipart uploads to S3 | Implemented |
+| Lifecycle archival | Implemented with S3 Lifecycle rules |
 
-- Serverless architectures excel for variable workloads and scale
-- S3 storage classes can dramatically reduce costs for infrequently accessed data
-- CloudFront significantly improves download speeds for global teams
-- Proper IAM and Cognito configuration is critical for security
-- Event-driven architectures simplify complex workflows
-- Monitoring and logging are essential for production systems
-- DynamoDB provides fast, scalable metadata search capabilities
+## Outcomes
 
-## Technologies & AWS Services Used
+The archive was implemented and used by the media production team and supported multi-terabyte storage during the engagement. Measured transfer performance and realised savings were not recorded, so they are not claimed.
 
-**Compute & Processing:** AWS Lambda  
-**Storage:** Amazon S3 (Standard, IA, Glacier, Glacier Deep Archive)  
-**Database:** Amazon DynamoDB  
-**Networking & Delivery:** Amazon CloudFront, Route 53, API Gateway  
-**Security & Identity:** AWS Cognito, IAM  
-**Monitoring & Notifications:** CloudWatch, SNS  
-**Development:** Python, Boto3, AWS SDK
+## Lessons learned
+
+Separate upload coordination from file transfer, and design recovery at the part level when files are large and connections are unreliable.
+
+**AWS services:** Amazon S3, S3 Lifecycle and archival storage classes, Amazon API Gateway, AWS Lambda, Amazon Cognito, AWS IAM, AWS KMS, Amazon CloudWatch.
