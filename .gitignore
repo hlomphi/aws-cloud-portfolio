@@ -1,0 +1,3 @@
+.confidential-denylist.txt
+__pycache__/
+*.pyc
