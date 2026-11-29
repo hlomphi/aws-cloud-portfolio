@@ -1,13 +1,13 @@
 # Portfolio publication release gate
 
-**Status: READY FOR MERGE ON OWNER CONFIRMATION.** Technical, confidentiality and documentation checks below are complete. Merge of PR #3 waits only for the owner's confirmation of publication rights (item marked ⏳). History remediation is optional and requires separate approval.
+**Status: CLEARED FOR PUBLICATION (2026-11-29).** Technical, confidentiality and documentation checks are complete and the owner has confirmed publication rights. History remediation is optional and requires separate approval.
 
 ## Confidentiality and intellectual property
 
 - [x] All seven SVGs and their Python sources inspected for client names, logos, domains, email addresses, account IDs, ARNs, endpoints, network identifiers and identifying operational detail. Region names and operating dates were removed from diagrams 1 and 4.
 - [x] Original PNGs visually inspected at full resolution, including all historical commits (three files, identical across history). Findings: Eraser branding; no client names, domains, credentials, account IDs or ARNs visible; diagrams 2 and 3 contain detailed configuration and a distinctive workload profile (see *Historical exposure*).
 - [x] Replacement diagrams independently redrawn from the documented architectures; no proprietary client diagram is copied. Intentional redactions: Region names, dates, capacities, workload names, instance sizing, rate limits.
-- [ ] ⏳ **Owner to confirm** the right to publish each case study (anonymised) given any employer or client ownership of the underlying work. Removal of branding alone does not establish this.
+- [x] Owner confirmed on 2026-11-29 the right to publish the seven anonymised case studies. Removal of branding alone does not establish this; the confirmation is the owner's.
 - [x] Historical sensitive content assessed; destructive remediation not performed (requires separate explicit approval).
 
 ## Architecture and documentation quality
@@ -20,7 +20,7 @@
 
 ## Release and distribution
 
-- [ ] Owner confirmation of publication rights recorded, then PR #3 marked ready and merged.
+- [x] Owner confirmation of publication rights recorded; PR #3 marked ready and merged.
 - [ ] Merged `main` and rendered portfolio verified.
 - [ ] LinkedIn Featured links added by the owner and verified.
 
